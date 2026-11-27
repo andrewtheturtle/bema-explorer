@@ -1,0 +1,2 @@
+ort-wasm-simd.wasm is the ONNX Runtime Web 1.14.0 WebAssembly binary (MIT License, Copyright (c) Microsoft Corporation),
+the runtime bundled in @xenova/transformers 2.17.2 (Apache-2.0, see LICENSE-transformers). Source: npm onnxruntime-web@1.14.0 dist/.

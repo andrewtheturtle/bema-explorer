@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="bema-backend" content="static">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BEMA Explorer</title>
+<link rel="stylesheet" href="static/app.css?v=3e5cf72520">
+</head>
+<body class="static">
+<header class="top">
+  <h1>BEMA Explorer</h1>
+  <nav id="tabs" role="tablist">
+    <button role="tab" data-tab="search" aria-selected="true">Search</button>
+    <button role="tab" data-tab="resources" aria-selected="false">Resources</button>
+    <button role="tab" data-tab="glossary" aria-selected="false">Glossary</button>
+    <button role="tab" data-tab="graph" aria-selected="false">Graph</button>
+    <button role="tab" data-tab="reader" aria-selected="false">Reader</button>
+  </nav>
+</header>
+
+<main>
+  <section id="tab-search" class="tab">
+    <form id="search-form" class="bar">
+      <input id="q" type="search" placeholder="Search by theme, keyword, or passage (e.g. hospitality, Genesis 22)" autocomplete="off" aria-label="Search">
+      <select id="f-season" aria-label="Season"><option value="">All seasons</option></select>
+      <select id="f-book" aria-label="Book"><option value="">Any book</option></select>
+      <label class="inline exact"><input type="checkbox" id="exact"> Exact match</label>
+      <button type="submit">Search</button>
+    </form>
+    <div id="mode-hint" class="muted">Searches ideas and themes by default. Tick “Exact match” to find exact words, names or phrases.</div>
+    <div id="search-status" class="muted"></div>
+    <div id="results"></div>
+  </section>
+
+  <section id="tab-resources" class="tab" hidden>
+    <div class="bar">
+      <input id="r-q" type="search" placeholder="Filter by name" aria-label="Filter resources">
+      <select id="r-cat" aria-label="Category"><option value="">All categories</option><option value="book">Books</option>
+        <option value="teacher_writer">Teachers &amp; writers</option><option value="podcast">Podcasts</option><option value="article">Articles</option>
+        <option value="organization_site">Organizations &amp; sites</option><option value="bible_translation_tool">Bible translations &amp; tools</option>
+        <option value="course_curriculum">Courses</option><option value="bema_episode">BEMA episodes</option><option value="other">Other</option></select>
+      <label class="inline">Group by
+        <select id="r-group" aria-label="Group by">
+          <option value="category" selected>Category</option><option value="author">Author</option><option value="episode">Episode</option>
+          <option value="season">Season</option><option value="letter">First letter</option><option value="none">None (flat list)</option>
+        </select></label>
+      <label class="inline">Sort
+        <select id="r-sort" aria-label="Sort">
+          <option value="n_episodes:-1">Most episodes</option><option value="name:1">Name A-Z</option><option value="name:-1">Name Z-A</option>
+          <option value="n_mentions:-1">Most mentions</option>
+        </select></label>
+      <button type="button" id="r-expand" hidden>Expand all</button>
+    </div>
+    <div id="r-status" class="muted"></div>
+    <div id="r-list"></div>
+  </section>
+
+  <section id="tab-glossary" class="tab" hidden>
+    <div class="bar">
+      <input id="gl-q" type="search" placeholder="Filter by term, spelling or meaning" aria-label="Filter glossary" autocomplete="off">
+      <select id="gl-lang" aria-label="Language"><option value="">All languages</option></select>
+    </div>
+    <p class="muted gl-disclaimer">Original-script spellings and pronunciations are approximate guides added by Claude, not from the podcast.</p>
+    <div id="gl-status" class="muted"></div>
+    <nav id="gl-letters" class="gl-letters" aria-label="Jump to letter"></nav>
+    <div id="gl-list"></div>
+  </section>
+
+  <section id="tab-graph" class="tab" hidden>
+    <div class="bar graph-controls">
+      <label><input type="radio" name="layer" value="thematic" checked> Thematic</label>
+      <label><input type="radio" name="layer" value="books"> Books</label>
+      <label class="inline" id="color-opt">Color by
+        <select id="g-color" aria-label="Color by"><option value="cluster">cluster</option><option value="season">season</option></select></label>
+      <label><input type="checkbox" id="g-hide-iso"> hide isolated</label>
+      <label><input type="checkbox" id="g-live" checked> live motion (rests when idle)</label>
+      <button type="button" id="g-reset">Clear selection</button>
+      <button type="button" id="g-unfocus" hidden>Show all groups</button>
+    </div>
+    <div id="g-legend" class="legend" hidden></div>
+    <div id="g-status" class="muted"></div>
+    <div class="graph-wrap">
+      <div id="cy" aria-label="Graph"></div>
+      <aside id="why" class="why"><p class="muted">Click a line to see why two nodes are linked. Click a node to open it.</p></aside>
+    </div>
+  </section>
+
+  <section id="tab-reader" class="tab size-M" hidden>
+    <div class="rd-bar">
+      <button type="button" id="rd-prev" class="rd-nav" aria-label="Previous episode" title="Previous episode">&larr;</button>
+      <input id="rd-pick" list="rd-eps" placeholder="Episode number or title…" autocomplete="off" aria-label="Choose episode">
+      <datalist id="rd-eps"></datalist>
+      <button type="button" id="rd-next" class="rd-nav" aria-label="Next episode" title="Next episode">&rarr;</button>
+      <div class="segb" id="rd-view" role="group" aria-label="Reader view">
+        <button type="button" class="seg-b" data-view="transcript" aria-pressed="true">Transcript</button>
+        <button type="button" class="seg-b" data-view="guide" aria-pressed="false">Guide</button>
+        <button type="button" class="seg-b" data-view="both" aria-pressed="false">Side by side</button>
+      </div>
+      <details class="rd-opts" id="rd-opts">
+        <summary>Options</summary>
+        <div class="rd-opts-pop">
+          <label><input type="checkbox" id="o-nc"> Show non-content sections</label>
+          <label><input type="checkbox" id="o-ex" checked> Show extraction under sections</label>
+          <label class="tx-only"><input type="checkbox" id="o-hl" checked> Highlight scripture and read-aloud passages</label>
+          <label class="tx-only"><input type="checkbox" id="o-gl" checked> Mark glossary terms</label>
+          <label class="tx-only"><input type="checkbox" id="o-outline"> Outline only (hide transcript)</label>
+          <label>Text size
+            <select id="o-size" aria-label="Text size"><option value="S">Small</option><option value="M" selected>Medium</option><option value="L">Large</option></select></label>
+        </div>
+      </details>
+    </div>
+    <div id="rd-status" class="muted"></div>
+    <div id="rd-head"></div>
+    <div class="rd-layout">
+      <details id="rd-outline" class="rd-outline" open><summary>Sections</summary><nav id="rd-outline-list" aria-label="Sections"></nav></details>
+      <article id="rd-main" class="rd-main"></article>
+      <aside id="rd-guide" class="rd-guide" aria-label="Discussion guide">
+        <details id="rd-guidebox" class="rd-guidebox" open><summary>Discussion guide</summary><div id="rd-guide-body"></div></details>
+      </aside>
+    </div>
+  </section>
+</main>
+
+<aside id="panel" class="panel" hidden aria-label="Episode detail">
+  <button id="panel-close" class="close" aria-label="Close">&times;</button>
+  <div id="panel-body"></div>
+</aside>
+
+<footer>Unofficial study aid made by listeners. Not affiliated with or endorsed by BEMA Discipleship. Summaries, discussion guides and the glossary are AI-generated from the episodes and may contain errors — listen to the episode itself (links on every page). <a class="xlink" href="https://www.bemadiscipleship.com" target="_blank" rel="noopener noreferrer">bemadiscipleship.com</a></footer>
+
+<script src="static/vendor/cytoscape.min.js"></script>
+<script src="static/vendor/webcola.min.js"></script>
+<script src="static/vendor/cytoscape-cola.js"></script>
+<script src="static/api.js?v=a71db5bd8f"></script>
+<script src="static/search.js?v=298faf7e4e"></script>
+<script src="static/app.js?v=a9ccbf85ad"></script>
+</body>
+</html>
