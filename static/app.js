@@ -1210,8 +1210,6 @@ function themePage(d) {
       h("ol", { class: "path-list" }, d.path.items.map((it, i) => h("li", null, h("span", { class: "step", "aria-hidden": "true" }, String(i + 1)),
         h("div", null, epLink(it.episode), " ", readLink(it.episode.slug, null, "Read"), h("div", { class: "path-why" }, it.why)))))));
   }
-  page.append(h("h3", null, "Episodes"),
-    h("div", { class: "th-eps" }, d.episodes.map((e) => h("span", { class: "th-ep" }, epLink(e), " ", readLink(e.slug, null, "Read")))));
   page.append(h("h3", null, "Ideas"),
     h("p", { class: "muted" }, "Ideas from these episodes, grouped by how closely they match (computed on this computer, no AI at view time). " +
       "Each group is named by its most representative idea. Groups that run across several episodes are marked as recurring."));
@@ -1223,6 +1221,8 @@ function themePage(d) {
     h("summary", null, h("span", { class: "gname" }, "Other ideas"), h("span", { class: "gcount" }, String(d.other.length)),
       h("span", { class: "muted" }, "single ideas that do not group with another")),
     h("div", { class: "th-ideas" }, d.other.map(themeIdea))));
+  page.append(h("h3", null, "Episodes"),
+    h("div", { class: "th-eps" }, d.episodes.map((e) => h("span", { class: "th-ep" }, epLink(e), " ", readLink(e.slug, null, "Read")))));
   return page;
 }
 function themeGroup(g, open) {
