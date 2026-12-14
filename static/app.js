@@ -1205,7 +1205,7 @@ function themePage(d) {
     h("div", { class: "muted" }, `${plural(d.size, "episode")} \u00b7 ${plural(d.groups.reduce((n, g) => n + g.n_ideas, d.other.length), "idea")}`),
     d.description ? h("p", { class: "th-desc th-intro" }, d.description) : null);
   if (d.path) {
-    page.append(h("h3", null, "Reading path"), h("details", { class: "group th-path", open: d.path.items.length <= 12 },
+    page.append(h("h3", null, "Reading path"), h("details", { class: "group th-path", open: true },
       h("summary", null, h("span", { class: "gname" }, "Where to start"), h("span", { class: "gcount" }, plural(d.path.items.length, "episode"))),
       h("ol", { class: "path-list" }, d.path.items.map((it, i) => h("li", null, h("span", { class: "step", "aria-hidden": "true" }, String(i + 1)),
         h("div", null, epLink(it.episode), " ", readLink(it.episode.slug, null, "Read"), h("div", { class: "path-why" }, it.why)))))));
@@ -1217,7 +1217,7 @@ function themePage(d) {
       "Each group is named by its most representative idea. Groups that run across several episodes are marked as recurring."));
   if (!d.groups.length && !d.other.length) page.append(h("p", { class: "muted" }, "No ideas recorded for these episodes."));
   const list = h("div", { class: "th-groups" });
-  d.groups.forEach((g, i) => list.append(themeGroup(g, i === 0)));
+  d.groups.forEach((g) => list.append(themeGroup(g, false)));          // all collapsed: some themes have 100+ groups
   page.append(list);
   if (d.other.length) page.append(h("details", { class: "group th-other" },
     h("summary", null, h("span", { class: "gname" }, "Other ideas"), h("span", { class: "gcount" }, String(d.other.length)),
