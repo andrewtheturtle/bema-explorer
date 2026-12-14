@@ -50,6 +50,8 @@
     if (path === "/api/graph") return getJSON(`data/graph_${p.layer || "thematic"}.json`);
     if (path === "/api/paths") return getJSON("data/paths.json");
     if ((m = path.match(/^\/api\/clusters\/(\d+)$/))) return getJSON(`data/clusters/${m[1]}.json`).catch(() => { throw notFound("unknown cluster"); });
+    if (path === "/api/themes") return getJSON("data/themes.json");
+    if ((m = path.match(/^\/api\/themes\/(\d+)$/))) return getJSON(`data/themes/${m[1]}.json`).catch(() => { throw notFound("unknown theme"); });
     if (path === "/api/glossary") return getJSON("data/glossary.json");
     if ((m = path.match(/^\/api\/books\/(.+)$/))) return getJSON(`data/books/${fileSafe(decodeURIComponent(m[1]))}.json`).catch(() => { throw notFound("unknown book"); });
     if ((m = path.match(/^\/api\/edges\/(thematic|books)\/([^/]+)\/([^/]+)$/))) {

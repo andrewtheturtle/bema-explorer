@@ -205,8 +205,9 @@ let RES = [], EPS = null, AUTH = null, resSort = { key: "n_episodes", dir: -1 };
 const openGroups = new Set();              // "<groupBy>:<key>" of groups the user opened
 const CATS = [["book", "Books"], ["teacher_writer", "Teachers & writers"], ["podcast", "Podcasts"], ["article", "Articles"],
   ["organization_site", "Organizations & sites"], ["bible_translation_tool", "Bible translations & tools"], ["course_curriculum", "Courses"],
-  ["bema_episode", "BEMA episodes"], ["other", "Other"]];
+  ["other", "Other"]];           // category bema_episode ("BEMA episodes") is deliberately not listed: see HIDDEN_CATS
 const CAT_LABEL = Object.fromEntries(CATS), CAT_ORDER = CATS.map((c) => c[0]);
+const HIDDEN_CATS = new Set(["bema_episode"]);       // never shown in the Resources tab (the data stays in the DB and the curation file)
 const GROUP_LIMIT = 300;
 const WORK_TAG = { book: "book", article: "article", podcast: "podcast" };
 
@@ -215,6 +216,7 @@ async function loadResources() {
   if (RES.length) return;
   if (!resLoading) resLoading = (async () => {
     [RES, EPS] = await Promise.all([api("/api/resources"), EPS ? EPS : api("/api/episodes")]);
+    RES = RES.filter((r) => !HIDDEN_CATS.has(catOf(r)));
     EPS = new Map(EPS.map ? EPS.map((e) => [e.slug, e]) : EPS);
     renderResources();
   })();
@@ -245,7 +247,7 @@ async function renderResources() {
   const by = $("#r-group").value;
   if (by === "author" && !AUTH) {
     $("#r-status").textContent = "Loading authors…";
-    try { AUTH = await api("/api/resources?group=author"); } catch (e) { $("#r-status").textContent = "Failed: " + e.message; return; }
+    try { AUTH = await api("/api/resources?group=author"); for (const a of AUTH) a.works = a.works.filter((w) => !HIDDEN_CATS.has(catOf(w))); } catch (e) { $("#r-status").textContent = "Failed: " + e.message; return; }
   }
   const q = $("#r-q").value.trim().toLowerCase(), cat = $("#r-cat").value;
   const host = clear($("#r-list"));
@@ -764,6 +766,7 @@ async function openCluster(id) {
       h("div", { class: "muted" }, `${d.size} episodes whose ideas closely match one another`),
       h("div", { class: "bar", style: "margin-top:10px" },
         h("button", { id: "c-focus", type: "button", onclick: () => setFocus(d.id) }, "Focus: this group and its direct neighbours")));
+    body.append(h("div", { class: "plinks" }, h("a", { class: "ilink ilink-primary", href: "#themes/" + d.id, onclick: () => { $("#panel").hidden = true; } }, "Browse this theme and its ideas")));
     if (PATHS && PATHS[d.id]) body.append(pathBlock(d.id, d.label || `Group ${d.id}`, null));
     body.append(h("h4", null, "Episodes"));
     for (const e of d.episodes) body.append(h("div", { class: "nb-item" }, epLink(e), " ", readLink(e.slug, null, "Read")));
@@ -800,13 +803,9 @@ $("#g-reset").addEventListener("click", () => { $("#panel").hidden = true; clear
 // from DOM nodes and textContent (the scripture highlight spans are <mark> nodes created from offsets, never HTML strings).
 const READER = { slug: null, data: null, seq: 0, list: null, bySlug: new Map() };
 // nc = show non-content sections (off by default). The storage key carries a version: bump it to make new defaults apply once.
-const ROPT_KEY = STATIC ? "bema.reader.opts.static.v1" : "bema.reader.opts.v2";
-const ROPT_DEFAULT = { nc: false, ex: true, hl: true, outline: false, size: "M", gl: true, view: STATIC ? "guide" : "transcript" };   // view: transcript | guide | both
+const ROPT_KEY = "bema.reader.opts.v2";
+const ROPT_DEFAULT = { nc: false, ex: true, hl: true, outline: false, size: "M", gl: true, view: "transcript" };   // view: transcript | guide | both
 const ROPTS = { ...ROPT_DEFAULT, ...(store.get(ROPT_KEY, {}) || {}) };
-if (STATIC) {                                     // no transcript here: "Transcript" becomes "Sections" (summaries), no side-by-side
-  if (ROPTS.view === "both") ROPTS.view = "guide";
-  $('#rd-view [data-view="transcript"]').textContent = "Sections";
-}
 function applyROpts() {
   const t = $("#tab-reader");
   t.classList.toggle("no-nc", !ROPTS.nc); t.classList.toggle("no-ex", !ROPTS.ex); t.classList.toggle("no-hl", !ROPTS.hl);
@@ -901,9 +900,6 @@ function readerHead(d) {
       [...tools, ...legacy].map((l) => xlink(l.text, l.url)),
       notes.length ? h("details", { class: "morelinks" }, h("summary", null, `Show notes (${notes.length})`),
         h("div", null, notes.map((l) => xlink(l.label || l.url, l.url)))) : null),
-    STATIC ? h("div", { class: "rd-static-note" },
-      h("p", null, "This site does not include the transcript. Read or listen on BEMA\u2019s own pages:"),
-      h("div", { class: "plinks" }, xlink("Open transcript (Google Doc)", e.transcript_url, "xlink-primary"), xlink("Episode page", e.page_url, "xlink-primary"))) : null,
     d.terms && d.terms.length ? h("div", { class: "rd-terms" }, h("span", { class: "sublabel inl" }, "Glossary terms"),
       d.terms.map((t) => [ibtn(t.term, () => openTerm(t.id), "ilink-sm term-pill"), " "])) : null);
 }
@@ -984,12 +980,10 @@ function sectionExtras(sec) {
     sec.resources.map((r) => h("div", { class: "mention tight" },
       r.id != null ? ibtn(r.name, () => { showTab("resources"); expandResource(r.id); }) : r.name,
       h("span", { class: "muted" }, ` ${r.kind}`, r.context ? ` · ${r.context}` : "")))));
-  if (STATIC && (sec.readings || []).length) ex.append(h("div", { class: "chips" }, h("span", { class: "sublabel inl" }, "Read aloud"), sec.readings.map((r) => h("span", { class: "chip" }, r.label))));
   return ex.childNodes.length ? ex : null;
 }
 function scriptureRow(sec) {
   if (!sec.scripture.length) return null;
-  if (STATIC) return h("div", { class: "chips rd-scr" }, sec.scripture.map((r) => h("span", { class: "chip" + (r.explicit ? "" : " implicit"), title: r.explicit ? "book named in the episode" : "book implied by context" }, r.label)));
   const groups = new Map();
   refPieces(sec).forEach((r) => { if (!groups.has(r.label)) groups.set(r.label, { ...r, keys: [] }); groups.get(r.label).keys.push(r.key); });
   return h("div", { class: "chips rd-scr" }, [...groups.values()].map((g) => {
@@ -1022,7 +1016,7 @@ function renderReader(d) {
   $("#rd-prev").disabled = !d.prev; $("#rd-next").disabled = !d.next;
   $("#rd-prev").title = d.prev ? "Previous: " + epLabel(d.prev) : "No previous episode";
   $("#rd-next").title = d.next ? "Next: " + epLabel(d.next) : "No next episode";
-  $("#rd-status").textContent = d.has_text || STATIC ? "" : "The transcript text is not available on this machine; showing sections only.";
+  $("#rd-status").textContent = d.has_text ? "" : "The transcript text is not available on this machine; showing sections only.";
   clear($("#rd-head")).append(readerHead(d));
   const ol = clear($("#rd-outline-list")), main = clear($("#rd-main")), tm = termMatcher(d.terms);
   clear($("#rd-guide-body")).append(guideBlock(d.guide, (ord) => ibtn("§" + ord, () => goToSection(ord), "ilink-sm gd-sec")));
@@ -1172,8 +1166,82 @@ async function openTerm(id) {
   } catch (err) { if (my === panelSeq) clear(body).append(h("p", null, "Could not load term: " + err.message)); }
 }
 
+// ------------------------------------------------------------------ themes
+// A browsable view of the thematic clusters: an index of cards, and one page per theme (#themes/<cluster id>) with its reading path,
+// episodes and an idea breakdown (ideas of the member episodes grouped by embedding similarity; see themes.py).
+let THEMES = null;
+const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+async function renderThemes(target) {
+  const host = clear($("#th-body")), st = $("#th-status");
+  st.textContent = "Loading…";
+  document.title = "BEMA Explorer";
+  try {
+    if (target != null && target !== "" && /^\d+$/.test(target)) {
+      const d = await api("/api/themes/" + target);
+      if (location.hash.slice(1).split("/")[1] !== target) return;       // the user moved on while this loaded
+      st.textContent = "";
+      host.append(themePage(d));
+      document.title = d.name + " \u00b7 BEMA Explorer";
+      window.scrollTo(0, 0);
+      return;
+    }
+    if (!THEMES) THEMES = await api("/api/themes");
+    st.textContent = THEMES.length ? `${THEMES.length} themes: groups of episodes whose ideas closely match one another` : "No themes yet (run `bema index`).";
+    host.append(h("div", { class: "th-grid" }, THEMES.map(themeCard)));
+  } catch (e) { st.textContent = "Could not load themes: " + e.message; }
+}
+function themeCard(t) {
+  return h("article", { class: "card th-card" },
+    h("h3", null, h("a", { class: "th-name", href: "#themes/" + t.id }, t.name)),
+    h("div", { class: "muted" }, `${plural(t.size, "episode")} \u00b7 ${plural(t.n_ideas, "idea")} in ${plural(t.n_groups, "group")}`),
+    t.description ? h("p", { class: "th-desc" }, t.description) : null,
+    t.top_ideas.length ? h("ul", { class: "ideas th-top" }, t.top_ideas.map((x) => h("li", null, x))) : null,
+    h("div", { class: "links" }, h("a", { class: "ilink ilink-sm", href: "#themes/" + t.id }, "Open theme")));
+}
+function themePage(d) {
+  const page = h("div", { class: "th-page" },
+    h("a", { class: "ilink ilink-sm th-back", href: "#themes" }, "\u2190 All themes"),
+    h("h2", null, d.name),
+    h("div", { class: "muted" }, `${plural(d.size, "episode")} \u00b7 ${plural(d.groups.reduce((n, g) => n + g.n_ideas, d.other.length), "idea")}`),
+    d.description ? h("p", { class: "th-desc th-intro" }, d.description) : null);
+  if (d.path) {
+    page.append(h("h3", null, "Reading path"), h("details", { class: "group th-path", open: d.path.items.length <= 12 },
+      h("summary", null, h("span", { class: "gname" }, "Where to start"), h("span", { class: "gcount" }, plural(d.path.items.length, "episode"))),
+      h("ol", { class: "path-list" }, d.path.items.map((it, i) => h("li", null, h("span", { class: "step", "aria-hidden": "true" }, String(i + 1)),
+        h("div", null, epLink(it.episode), " ", readLink(it.episode.slug, null, "Read"), h("div", { class: "path-why" }, it.why)))))));
+  }
+  page.append(h("h3", null, "Episodes"),
+    h("div", { class: "th-eps" }, d.episodes.map((e) => h("span", { class: "th-ep" }, epLink(e), " ", readLink(e.slug, null, "Read")))));
+  page.append(h("h3", null, "Ideas"),
+    h("p", { class: "muted" }, "Ideas from these episodes, grouped by how closely they match (computed on this computer, no AI at view time). " +
+      "Each group is named by its most representative idea. Groups that run across several episodes are marked as recurring."));
+  if (!d.groups.length && !d.other.length) page.append(h("p", { class: "muted" }, "No ideas recorded for these episodes."));
+  const list = h("div", { class: "th-groups" });
+  d.groups.forEach((g, i) => list.append(themeGroup(g, i === 0)));
+  page.append(list);
+  if (d.other.length) page.append(h("details", { class: "group th-other" },
+    h("summary", null, h("span", { class: "gname" }, "Other ideas"), h("span", { class: "gcount" }, String(d.other.length)),
+      h("span", { class: "muted" }, "single ideas that do not group with another")),
+    h("div", { class: "th-ideas" }, d.other.map(themeIdea))));
+  return page;
+}
+function themeGroup(g, open) {
+  const det = h("details", { class: "group th-group" },
+    h("summary", null, h("span", { class: "gname" }, g.label), h("span", { class: "gcount" }, plural(g.n_ideas, "idea")),
+      h("span", { class: "muted" }, plural(g.n_episodes, "episode")), g.recurring ? h("span", { class: "badge hit", title: "These ideas come up in several episodes" }, "recurring") : null));
+  const fill = () => { if (!det.dataset.filled) { det.dataset.filled = "1"; det.append(h("div", { class: "th-ideas" }, g.ideas.map(themeIdea))); } };
+  det.addEventListener("toggle", () => { if (det.open) fill(); });
+  if (open) { det.open = true; fill(); }
+  return det;
+}
+function themeIdea(i) {
+  return h("div", { class: "th-idea" }, h("div", null, i.text),
+    h("div", { class: "th-src" }, epLink(i.episode), h("span", { class: "muted" }, ` \u00b7 section ${i.section_ordinal}: ${i.section_title} `),
+      readLink(i.episode.slug, i.section_ordinal, "Read this section")));
+}
+
 // ------------------------------------------------------------------ init / routing
-const TABS = ["search", "resources", "glossary", "graph", "reader"];
+const TABS = ["search", "resources", "glossary", "themes", "graph", "reader"];
 function route() {
   const parts = location.hash.slice(1).split("/").map((x) => { try { return decodeURIComponent(x); } catch (_) { return x; } });
   const t = TABS.includes(parts[0]) ? parts[0] : "search";
@@ -1187,6 +1255,10 @@ function route() {
     $("#panel").hidden = true;
     showTab("glossary", true);
     renderGlossary(parts[1]);
+  } else if (t === "themes") {
+    $("#panel").hidden = true;
+    showTab("themes", true);
+    renderThemes(parts[1]);
   } else showTab(t, true);
 }
 window.addEventListener("hashchange", route);
