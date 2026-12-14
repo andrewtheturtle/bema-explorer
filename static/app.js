@@ -1210,20 +1210,25 @@ function themePage(d) {
       h("ol", { class: "path-list" }, d.path.items.map((it, i) => h("li", null, h("span", { class: "step", "aria-hidden": "true" }, String(i + 1)),
         h("div", null, epLink(it.episode), " ", readLink(it.episode.slug, null, "Read"), h("div", { class: "path-why" }, it.why)))))));
   }
-  page.append(h("h3", null, "Ideas"),
+  const ideas = themeSection("th-sec-ideas", "Ideas", plural(d.groups.length, "group") + (d.other.length ? ` \u00b7 ${d.other.length} other` : ""),
     h("p", { class: "muted" }, "Ideas from these episodes, grouped by how closely they match (computed on this computer, no AI at view time). " +
       "Each group is named by its most representative idea. Groups that run across several episodes are marked as recurring."));
-  if (!d.groups.length && !d.other.length) page.append(h("p", { class: "muted" }, "No ideas recorded for these episodes."));
+  if (!d.groups.length && !d.other.length) ideas.append(h("p", { class: "muted" }, "No ideas recorded for these episodes."));
   const list = h("div", { class: "th-groups" });
   d.groups.forEach((g) => list.append(themeGroup(g, false)));          // all collapsed: some themes have 100+ groups
-  page.append(list);
-  if (d.other.length) page.append(h("details", { class: "group th-other" },
+  ideas.append(list);
+  if (d.other.length) ideas.append(h("details", { class: "group th-other" },
     h("summary", null, h("span", { class: "gname" }, "Other ideas"), h("span", { class: "gcount" }, String(d.other.length)),
       h("span", { class: "muted" }, "single ideas that do not group with another")),
     h("div", { class: "th-ideas" }, d.other.map(themeIdea))));
-  page.append(h("h3", null, "Episodes"),
-    h("div", { class: "th-eps" }, d.episodes.map((e) => h("span", { class: "th-ep" }, epLink(e), " ", readLink(e.slug, null, "Read")))));
+  page.append(ideas, themeSection("th-sec-eps", "Episodes", plural(d.episodes.length, "episode"),
+    h("div", { class: "th-eps" }, d.episodes.map((e) => h("span", { class: "th-ep" }, epLink(e), " ", readLink(e.slug, null, "Read"))))));
   return page;
+}
+// A whole page section (heading included) that folds away; open by default.
+function themeSection(cls, title, count, ...body) {
+  return h("details", { class: "th-sec " + cls, open: true },
+    h("summary", null, h("h3", null, title), count ? h("span", { class: "gcount" }, count) : null), ...body);
 }
 function themeGroup(g, open) {
   const det = h("details", { class: "group th-group" },

@@ -330,6 +330,12 @@ mark.read { background: var(--read); color: inherit; border-radius: 3px; padding
 .th-card .links { margin-top: auto; padding-top: 6px; }
 .th-page h2 { margin: 10px 0 2px; }
 .th-page h3 { margin: 22px 0 6px; padding-bottom: 4px; border-bottom: 1px solid var(--line); }
+details.th-sec { margin-top: 22px; }
+details.th-sec > summary { cursor: pointer; display: flex; gap: 10px; align-items: baseline; list-style: none; padding-bottom: 4px; border-bottom: 1px solid var(--line); margin-bottom: 6px; }
+details.th-sec > summary::-webkit-details-marker { display: none; }
+details.th-sec > summary::before { content: "\25BE"; color: var(--muted); width: 1em; }
+details.th-sec:not([open]) > summary::before { content: "\25B8"; }
+.th-page details.th-sec > summary h3 { margin: 0; padding: 0; border: 0; }
 .th-eps { display: flex; flex-wrap: wrap; gap: 6px 14px; }
 .th-ep .ilink { white-space: normal; }
 .th-group > summary { flex-wrap: wrap; }
